@@ -1,0 +1,148 @@
+-- ==========================================
+-- Tác giả: Phi Sóc Lọ (Full Mod VIP)
+local MyName = "Phi Soc Lo" 
+-- ==========================================
+
+local ScreenGui = Instance.new("ScreenGui")
+local MainFrame = Instance.new("Frame")
+local Title = Instance.new("TextLabel")
+local FlyButton = Instance.new("TextButton")
+local NoclipButton = Instance.new("TextButton")
+local TPButton = Instance.new("TextButton")
+local JerkButton = Instance.new("TextButton")
+local SpeedInput = Instance.new("TextBox")
+
+-- GIAO DIỆN MINECRAFT STYLE
+ScreenGui.Parent = game.CoreGui
+MainFrame.Name = "PhiSocLoHub"
+MainFrame.Parent = ScreenGui
+MainFrame.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+MainFrame.BorderSizePixel = 4
+MainFrame.BorderColor3 = Color3.new(0,0,0)
+MainFrame.Size = UDim2.new(0, 200, 0, 280)
+MainFrame.Position = UDim2.new(0.5, -100, 0.5, -140)
+MainFrame.Draggable = true
+MainFrame.Active = true
+
+local MC_FONT = Enum.Font.Arcade
+
+Title.Parent = MainFrame
+Title.Size = UDim2.new(1, 0, 0, 35)
+Title.Text = MyName:upper()
+Title.Font = MC_FONT
+Title.TextSize = 18
+Title.BackgroundColor3 = Color3.fromRGB(34, 177, 76)
+Title.TextColor3 = Color3.new(1, 1, 1)
+
+local function CreateBtn(name, pos, text, color)
+    local btn = Instance.new("TextButton", MainFrame)
+    btn.Name = name
+    btn.Position = pos
+    btn.Size = UDim2.new(0.85, 0, 0.12, 0)
+    btn.Text = text
+    btn.Font = MC_FONT
+    btn.TextSize = 15
+    btn.BackgroundColor3 = color
+    btn.TextColor3 = Color3.new(1,1,1)
+    btn.BorderSizePixel = 2
+    return btn
+end
+
+local FlyBtn = CreateBtn("Fly", UDim2.new(0.075, 0, 0.15, 0), "FLY: OFF", Color3.fromRGB(150, 0, 0))
+local NoclipBtn = CreateBtn("Noclip", UDim2.new(0.075, 0, 0.29, 0), "NOCLIP: OFF", Color3.fromRGB(100, 100, 100))
+local TPBtn = CreateBtn("TP", UDim2.new(0.075, 0, 0.43, 0), "GET TP TOOL", Color3.fromRGB(0, 100, 200))
+local JerkBtn = CreateBtn("Jerk", UDim2.new(0.075, 0, 0.57, 0), "JERK OFF: OFF", Color3.fromRGB(180, 0, 180))
+
+SpeedInput.Parent = MainFrame
+SpeedInput.Position = UDim2.new(0.075, 0, 0.75, 0)
+SpeedInput.Size = UDim2.new(0.85, 0, 0.1, 0)
+SpeedInput.Text = "100" -- Tốc độ mặc định 100
+SpeedInput.Font = MC_FONT
+SpeedInput.BackgroundColor3 = Color3.new(0,0,0)
+SpeedInput.TextColor3 = Color3.new(0,1,0)
+
+local plr = game.Players.LocalPlayer
+local mouse = plr:GetMouse()
+local flying, noclip, jerking = false, false, false
+
+-- [1] LOGIC FLY
+FlyBtn.MouseButton1Click:Connect(function()
+    flying = not flying
+    FlyBtn.Text = flying and "FLY: ON" or "FLY: OFF"
+    FlyBtn.BackgroundColor3 = flying and Color3.fromRGB(0, 150, 0) or Color3.fromRGB(150, 0, 0)
+    if flying then
+        local bg = Instance.new("BodyGyro", plr.Character.HumanoidRootPart)
+        local bv = Instance.new("BodyVelocity", plr.Character.HumanoidRootPart)
+        bg.maxTorque = Vector3.new(9e9, 9e9, 9e9)
+        bv.maxForce = Vector3.new(9e9, 9e9, 9e9)
+        spawn(function()
+            while flying do
+                bg.cframe = game.Workspace.CurrentCamera.CFrame
+                local s = tonumber(SpeedInput.Text) or 100
+                bv.velocity = (plr.Character.Humanoid.MoveDirection.Magnitude > 0) and (game.Workspace.CurrentCamera.CFrame.LookVector * s) or Vector3.new(0,0,0)
+                plr.Character.Humanoid.PlatformStand = true
+                task.wait()
+            end
+            bg:Destroy(); bv:Destroy()
+            plr.Character.Humanoid.PlatformStand = false
+        end)
+    end
+end)
+
+-- [2] LOGIC NOCLIP
+NoclipBtn.MouseButton1Click:Connect(function()
+    noclip = not noclip
+    NoclipBtn.Text = noclip and "NOCLIP: ON" or "NOCLIP: OFF"
+    NoclipBtn.BackgroundColor3 = noclip and Color3.fromRGB(0, 150, 0) or Color3.fromRGB(100, 100, 100)
+end)
+game:GetService("RunService").Stepped:Connect(function()
+    if noclip and plr.Character then
+        for _, v in pairs(plr.Character:GetDescendants()) do
+            if v:IsA("BasePart") then v.CanCollide = false end
+        end
+    end
+end)
+
+-- [3] LOGIC TP TOOL
+TPBtn.MouseButton1Click:Connect(function()
+    local tool = Instance.new("Tool")
+    tool.Name = "Phi TP Tool"
+    tool.RequiresHandle = false
+    tool.Activated:Connect(function()
+        plr.Character.HumanoidRootPart.CFrame = CFrame.new(mouse.Hit.p + Vector3.new(0, 3, 0))
+    end)
+    tool.Parent = plr.Backpack
+    TPBtn.Text = "TOOL ADDED!"
+    task.wait(1)
+    TPBtn.Text = "GET TP TOOL"
+end)
+
+-- [4] LOGIC JERK OFF (FIXED)
+JerkBtn.MouseButton1Click:Connect(function()
+    jerking = not jerking
+    JerkBtn.Text = jerking and "JERK OFF: ON" or "JERK OFF: OFF"
+    JerkBtn.BackgroundColor3 = jerking and Color3.fromRGB(255, 105, 180) or Color3.fromRGB(180, 0, 180)
+    if jerking then
+        spawn(function()
+            local char = plr.Character
+            local shoulder = nil
+            for _, v in pairs(char:GetDescendants()) do
+                if v.Name == "Right Shoulder" or v.Name == "RightShoulder" then shoulder = v break end
+            end
+            if shoulder then
+                local OriginalC0 = shoulder.C0
+                char.Animate.Disabled = true
+                while jerking do
+                    pcall(function()
+                        shoulder.C0 = OriginalC0 * CFrame.new(0, -0.3, 0.3) * CFrame.Angles(math.rad(45), 0, 0)
+                        task.wait(0.04)
+                        shoulder.C0 = OriginalC0 * CFrame.new(0, 0.1, -0.1) * CFrame.Angles(math.rad(-10), 0, 0)
+                        task.wait(0.04)
+                    end)
+                end
+                shoulder.C0 = OriginalC0
+                char.Animate.Disabled = false
+            end
+        end)
+    end
+end)
